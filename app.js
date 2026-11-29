@@ -25,7 +25,7 @@ const CONFIG = {
   // Файл → Поделиться → Опубликовать в интернете → лист → «CSV» → скопировать ссылку
   // (вида https://docs.google.com/spreadsheets/d/e/.../pub?gid=0&single=true&output=csv)
   // Если оставить пустым — витрина покажет демо-товары.
-  GOOGLE_SHEET_CSV_URL: '',
+  GOOGLE_SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSPLnAk0DpLiU_eLIcJOELw-mjNBWc6s2R3-yNzlJ5pw35aTPBrRVa5IvhdhF4a2EGcblKjKqXn7Mrh/pub?gid=229814936&single=true&output=csv',
 
   // Дополнительно (необязательно)
   WORK_HOURS: 'Ежедневно 10:00–21:00',
@@ -367,10 +367,16 @@ function parsePrice(v) {
 
 /** Ссылки Google Drive вида /file/d/ID/view → прямая картинка */
 function normalizeImageUrl(url) {
-  const u = String(url || '').trim();
+  let u = String(url || '').trim().replace(/^["'\s]+|["'\s]+$/g, '');
   if (!u) return '';
-  const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{10,})/);
+  if (u.startsWith('//')) u = `https:${u}`;
+  // Google Диск: /file/d/ID/view, /open?id=ID, /uc?id=ID, /file/u/0/d/ID/view
+  const m = u.match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([\w-]{10,})/)
+    || u.match(/docs\.google\.com\/(?:uc|open)\?(?:[^#]*&)?id=([\w-]{10,})/);
   if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800`;
+  // Dropbox: ?dl=0 → ?raw=1
+  if (/^https?:\/\/(www\.)?dropbox\.com\//i.test(u)) return u.replace(/([?&])dl=\d/, '$1raw=1').replace(/^(https?:\/\/[^?]+)$/, '$1?raw=1');
+  if (!/^(https?:\/\/|data:image\/|\/|\.\/)/i.test(u)) return ''; // не ссылка — используем заглушку
   return u;
 }
 
